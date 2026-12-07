@@ -1,0 +1,45 @@
+name: Novas versões da Receita
+
+on:
+  schedule:
+    - cron: "17 11 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  conferir:
+    name: Conferir releases da Receita
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Comparar a versão fixada com a última release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for par in SIMPLES:calculadora-rtc-simples-nacional REGIME:calculadora-rtc-regime-regular; do
+            arg="${par%%:*}"
+            repo="${par#*:}"
+            fixada=$(sed -n "s/^ARG ${arg}_TAG=//p" Dockerfile | head -1)
+            ultima=$(gh release view --repo "ReceitaFederal/$repo" --json tagName --jq .tagName)
+            echo "$repo: imagem com $fixada, última release $ultima"
+            [ "$fixada" = "$ultima" ] && continue
+            titulo="Nova versão de $repo: $ultima"
+            abertas=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$titulo\"" --json title --jq "[.[] | select(.title == \"$titulo\")] | length")
+            [ "$abertas" -gt 0 ] && continue
+            commit=$(gh api "repos/ReceitaFederal/$repo/commits/$ultima" --jq .sha)
+            corpo="A imagem usa a $fixada e a Receita publicou a $ultima: https://github.com/ReceitaFederal/$repo/releases/tag/$ultima
+
+          Para atualizar, troque no Dockerfile:
+          - ARG ${arg}_TAG=$ultima
+          - ARG ${arg}_COMMIT=$commit
+
+          Leia o CHANGELOG antes: a Receita muda vigências e o banco por migração."
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$titulo" --body "$corpo"
+          done
