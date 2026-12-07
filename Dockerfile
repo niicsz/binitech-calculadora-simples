@@ -1,4 +1,4 @@
-FROM eclipse-temurin:25-jdk AS build
+FROM maven:3.9.11-eclipse-temurin-25 AS build
 
 ARG SIMPLES_TAG=1.0.2
 ARG SIMPLES_COMMIT=f90b6525e6d5823e784baecfc6fef0ad2f04b74f
@@ -18,9 +18,9 @@ RUN git clone --quiet --depth 1 --branch "$SIMPLES_TAG" https://github.com/Recei
 WORKDIR /src/simples
 RUN cp -r ../regime/flyway ./flyway \
     && mkdir -p calculadora/db \
-    && sh ./mvnw -B --errors flyway:migrate -Dflyway.configFiles=./flyway/flyway-pro.conf \
+    && mvn -B --errors flyway:migrate -Dflyway.configFiles=./flyway/flyway-pro.conf \
     && test -s calculadora/db/calculadora-pro.db
-RUN sh ./mvnw -B package
+RUN mvn -B package
 
 FROM eclipse-temurin:25-jre AS runtime
 
