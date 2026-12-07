@@ -20,7 +20,8 @@ RUN cp -r ../regime/flyway ./flyway \
     && mkdir -p calculadora/db \
     && mvn -B --errors flyway:migrate -Dflyway.configFiles=./flyway/flyway-pro.conf \
     && test -s calculadora/db/calculadora-pro.db
-RUN for v in $(env | sed -n 's/^\(OTEL_[A-Z_]*\)=.*//p'); do unset "$v"; done     && mvn -B package
+RUN for v in $(env | grep -o '^OTEL_[A-Z_]*'); do unset "$v"; done \
+    && mvn -B package
 
 FROM eclipse-temurin:25-jre AS runtime
 
